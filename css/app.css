@@ -1,0 +1,104 @@
+/* NCLEX practice app — no external fonts, images or requests.
+   System font stack only. Light / dark via [data-theme] on <html>. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1a1d21; --muted: #5b6470;
+  --border: #d7dce1; --primary: #0b6fa4; --primary-text: #ffffff;
+  --correct: #1e7d32; --correct-bg: #e6f4ea; --wrong: #b3261e; --wrong-bg: #fce8e6;
+  --nav-bg: #eef2f5;
+}
+[data-theme="dark"] {
+  --bg: #121417; --surface: #1d2024; --text: #e8eaed; --muted: #a8b0b8;
+  --border: #3a4048; --primary: #4da3d8; --primary-text: #06121a;
+  --correct: #81c995; --correct-bg: #1d3a24; --wrong: #f28b82; --wrong-bg: #3d1a17;
+  --nav-bg: #23272c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 17px; line-height: 1.6;
+  /* Deterrence: block text selection (inputs are exempt in JS). */
+  -webkit-user-select: none; user-select: none;
+}
+input, textarea, select { -webkit-user-select: text; user-select: text; }
+button, .btn, .nav-btn, .option {
+  min-height: 44px; min-width: 44px; font-size: 17px; cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); padding: 10px 16px;
+}
+.btn.primary, button.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.hidden { display: none !important; }
+.container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 16px 0; }
+input[type="password"], input[type="text"], select, textarea {
+  width: 100%; padding: 12px; font-size: 17px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface); color: var(--text); margin: 8px 0;
+}
+textarea { min-height: 140px; font-family: inherit; }
+label { display: block; margin: 8px 0; }
+.error { color: var(--wrong); font-weight: bold; }
+.muted { color: var(--muted); font-size: 15px; }
+
+/* Watermark: tiled semi-transparent name, pointer-events none. */
+#watermark {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around;
+  overflow: hidden; opacity: .08; font-size: 28px; font-weight: bold;
+  transform: rotate(-18deg) scale(1.4); white-space: nowrap;
+}
+#watermark::before {
+  /* Repeat the name many times via generated content is not possible per
+     element, so JS sets textContent and CSS spreads it; the tile effect
+     comes from the large rotated flex box. */
+  content: "";
+}
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 100; background: var(--surface);
+  border-bottom: 1px solid var(--border); padding: 10px 16px;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.topbar .brand { font-weight: bold; }
+.topbar .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Layout: left navigator + centered question */
+.layout { display: flex; gap: 16px; align-items: flex-start; }
+.navigator {
+  flex: 0 0 180px; background: var(--nav-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px;
+  position: sticky; top: 70px;
+}
+.nav-btn { width: 52px; height: 52px; padding: 0; text-align: center; }
+.nav-btn.current { border: 2px solid var(--primary); font-weight: bold; }
+.nav-btn.answered { background: var(--correct-bg); }
+.nav-btn.flagged { border-color: #e6a817; }
+.quiz { flex: 1; min-width: 0; }
+.stem { font-size: 19px; font-weight: 600; margin: 12px 0; }
+.option {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%;
+  text-align: left; margin: 10px 0; padding: 14px; line-height: 1.5;
+}
+.option input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--primary); }
+.option.correct-opt { background: var(--correct-bg); border-color: var(--correct); }
+.option.wrong-opt { background: var(--wrong-bg); border-color: var(--wrong); }
+.feedback { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 14px 0; background: var(--nav-bg); }
+.bottombar { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.bottombar .btn { flex: 1; }
+.wrong-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 0; }
+
+/* Phones: navigator becomes a horizontal strip above the question. */
+@media (max-width: 720px) {
+  .layout { flex-direction: column; }
+  .navigator { flex: none; width: 100%; position: static; }
+  .nav-btn { width: 48px; height: 48px; }
+  .topbar { position: static; }
+}
+
+/* Print: hide everything (deterrence only). */
+@media print {
+  body * { display: none !important; }
+  body::after { content: "打印已禁用。"; display: block !important; }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Private NCLEX-RN practice — encrypted question bank, personal study only.">
+<title>NCLEX-RN 练习</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b6fa4">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<div class="container">
+
+  <!-- Login screen -->
+  <div id="loginScreen" class="card">
+    <h1>NCLEX-RN 练习</h1>
+    <p class="muted">私人学习用题库。题目已加密保存在本地仓库文件中；解密只在你的浏览器内存里进行，不会上传到任何地方。</p>
+    <p id="bankStatus">正在加载加密题库…</p>
+    <label>口令 (Passphrase)
+      <input type="password" id="passInput" autocomplete="current-password" placeholder="输入你的个人口令">
+    </label>
+    <label>模式
+      <select id="modeSelect">
+        <option value="tutor">Tutor（辅导模式：每题答完立即看解析）</option>
+        <option value="timed">Timed Test（限时模拟：全部答完才看解析）</option>
+      </select>
+    </label>
+    <label>
+      <input type="checkbox" id="noticeCheck" style="width:22px;height:22px;vertical-align:middle;">
+      我已阅读并确认：本网站仅供个人学习使用，不复制、不转发、不截图外传题目内容。
+    </label>
+    <p class="muted">使用须知：仅供个人学习，禁止复制、转发题目。请勿将口令告诉他人。</p>
+    <button id="loginBtn" class="btn primary">进入练习</button>
+    <p id="loginError" class="error"></p>
+    <p class="muted"><button id="themeToggle" type="button">🌙 深色</button></p>
+  </div>
+
+  <!-- App screen -->
+  <div id="appScreen" class="hidden">
+    <div class="topbar">
+      <span class="brand">NCLEX-RN 练习 · <span id="userName"></span></span>
+      <span class="controls">
+        <span id="qCounter">第 1 / 1 题</span>
+        <span>⏱ <span id="timer">00:00</span></span>
+        <button id="flagBtn" type="button">⚑ 标记</button>
+        <select id="categoryFilter" aria-label="按类别筛选"><option value="all">全部类别</option></select>
+        <button id="logoutBtn" type="button">退出</button>
+      </span>
+    </div>
+
+    <div class="layout">
+      <nav id="navigator" class="navigator" aria-label="题目导航"></nav>
+      <main class="quiz">
+        <div id="quizArea" class="card">
+          <p id="qMeta" class="muted"></p>
+          <p id="stem" class="stem"></p>
+          <div id="options"></div>
+          <div id="feedback" class="feedback hidden"></div>
+          <div class="bottombar">
+            <button id="prevBtn" class="btn" type="button">上一题</button>
+            <button id="submitBtn" class="btn primary" type="button">提交本题</button>
+            <button id="nextBtn" class="btn" type="button">下一题</button>
+            <button id="finishBtn" class="btn" type="button">交卷</button>
+          </div>
+          <p class="muted">SATA（多选）按整题计分：必须选对全部正确项、且不多选，才算答对，不给部分分。</p>
+        </div>
+        <div id="resultsScreen" class="card hidden"></div>
+      </main>
+    </div>
+  </div>
+
+</div>
+<script src="js/crypto.js"></script>
+<script src="js/data-loader.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

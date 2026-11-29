@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Owner Tool — 生成加密题库</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>Owner Tool — 生成加密题库</h1>
+    <p class="muted">本页面只在你的电脑本地运行，不联网、不上传任何内容。做完后把下载的两个文件放进仓库的 <code>bank/</code> 文件夹。</p>
+
+    <h2>1. 题目 CSV</h2>
+    <p class="muted">列：id,type (MCQ|SATA),category,stem,options（A..E 用 | 分隔）,correct（例如 B 或 A|C|E）,rationale。含逗号的内容请用英文双引号括起来。</p>
+    <input type="file" id="csvFileInput" accept=".csv,text/csv">
+    <button id="loadCsvBtn" type="button">载入 CSV 到下方文本框</button>
+    <textarea id="csvInput" placeholder="id,type,category,stem,options,correct,rationale&#10;Q001,MCQ,Fundamentals,..."></textarea>
+
+    <h2>2. 用户列表</h2>
+    <p class="muted">每行一位用户，格式：<code>姓名,口令</code>。口令至少 12 个字符，否则会被拒绝。<br>
+    REVOKE 模式：这里列出<strong>保留</strong>的全部用户。<br>
+    UPDATE 模式：这里只列出<strong>新增</strong>用户（留空也可以）；旧用户会自动保留，不要重复输入。</p>
+    <textarea id="usersInput" placeholder="Ethan,你的口令&#10;小明,你的口令"></textarea>
+
+    <h2>3. 模式</h2>
+    <label><input type="radio" name="mode" value="update" checked style="width:22px;height:22px;"> UPDATE（更新题目）：保留旧数据密钥和旧用户，旧口令继续有效，只重新加密题库。</label>
+    <label><input type="radio" name="mode" value="revoke" style="width:22px;height:22px;"> REVOKE（撤销用户）：生成新数据密钥，只为上面列出的用户重建 slot，旧口令全部失效。</label>
+
+    <div id="updateFields">
+      <h3>UPDATE 需要的旧题库</h3>
+      <label>现有题库文件（bank/bank-*.json）
+        <input type="file" id="existingBankInput" accept=".json,application/json">
+      </label>
+      <label>一位现有用户的口令（用来解锁旧数据密钥）
+        <input type="password" id="existingPassInput" autocomplete="off">
+      </label>
+    </div>
+
+    <button id="buildBtn" class="btn primary">生成加密题库</button>
+
+    <h2>日志</h2>
+    <pre id="log" style="white-space:pre-wrap;background:var(--nav-bg);padding:12px;border-radius:8px;min-height:80px;"></pre>
+
+    <div id="outputArea" class="hidden">
+      <h2>输出</h2>
+      <p>新题库文件：<strong id="bankFileName"></strong></p>
+      <p>manifest.json 内容：</p>
+      <pre id="manifestText" style="white-space:pre-wrap;background:var(--nav-bg);padding:12px;border-radius:8px;"></pre>
+      <button id="downloadBankBtn" class="btn primary" type="button">下载题库文件</button>
+      <button id="downloadManifestBtn" class="btn" type="button">下载 manifest.json</button>
+      <p class="muted">把这两个文件放进仓库的 <code>bank/</code> 文件夹，替换旧的 bank-*.json（旧文件可以删除），manifest.json 覆盖即可。然后提交并推送到 GitHub Pages。</p>
+    </div>
+  </div>
+</div>
+<script src="js/crypto.js"></script>
+<script src="js/data-loader.js"></script>
+<script src="js/owner.js"></script>
+</body>
+</html>
