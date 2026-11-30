@@ -433,6 +433,70 @@ var d = q.data || {}, a = q.answer;
       } };
     }
 
+// 真拖拽（Pointer Events）：按下拖出 token，拖到空格松手放入；
+// 轻点 token 再点空格的点选放入仍保留（触屏备用）。
+// canDrop(slotEl) 判断该空格能否接受这个 token；onDrop(slotEl) 执行放入。
+function attachTokenDrag(tokenEl, canDrop, onDrop) {
+tokenEl.addEventListener('pointerdown', function (e) {
+if (tokenEl.disabled) return;
+if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return;
+var startX = e.clientX, startY = e.clientY;
+var dragging = false, ghost = null, overEl = null;
+function clearHints() {
+Array.prototype.forEach.call(container.querySelectorAll('.ngn-drop-hint'), function (s) { s.classList.remove('ngn-drop-hint'); });
+Array.prototype.forEach.call(container.querySelectorAll('.ngn-drop-over'), function (s) { s.classList.remove('ngn-drop-over'); });
+}
+function slotFromEvent(ev) {
+var t = ev.target && ev.target.closest ? ev.target.closest('.ngn-slot') : null;
+if (t && container.contains(t)) return t;
+if (typeof document.elementFromPoint === 'function' && ev.clientX !== undefined) {
+var el2 = document.elementFromPoint(ev.clientX, ev.clientY);
+var s2 = el2 && el2.closest ? el2.closest('.ngn-slot') : null;
+if (s2 && container.contains(s2)) return s2;
+}
+return null;
+}
+function onMove(ev) {
+var dx = (ev.clientX || 0) - (startX || 0), dy = (ev.clientY || 0) - (startY || 0);
+if (!dragging && Math.sqrt(dx * dx + dy * dy) > 8) {
+dragging = true;
+ghost = document.createElement('div');
+ghost.className = 'ngn-drag-ghost';
+ghost.textContent = tokenEl.textContent;
+document.body.appendChild(ghost);
+tokenEl.classList.add('dragging');
+Array.prototype.forEach.call(container.querySelectorAll('.ngn-slot'), function (s) {
+if (!s.disabled && canDrop(s)) s.classList.add('ngn-drop-hint');
+});
+}
+if (dragging) {
+if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+var over = slotFromEvent(ev);
+if (over !== overEl) {
+if (overEl) overEl.classList.remove('ngn-drop-over');
+overEl = over;
+if (overEl && canDrop(overEl)) overEl.classList.add('ngn-drop-over');
+}
+}
+}
+function onUp(ev) {
+window.removeEventListener('pointermove', onMove);
+window.removeEventListener('pointerup', onUp);
+window.removeEventListener('pointercancel', onUp);
+tokenEl.classList.remove('dragging');
+if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+clearHints();
+if (dragging) {
+var target = slotFromEvent(ev);
+if (target && canDrop(target)) onDrop(target);
+}
+}
+window.addEventListener('pointermove', onMove);
+window.addEventListener('pointerup', onUp);
+window.addEventListener('pointercancel', onUp);
+});
+}
+
 function markCorrectness(node, isCorrect, isChosen) {
 if (!submitted) return;
 if (isCorrect) node.classList.add('ngn-correct');
@@ -445,16 +509,16 @@ return p;
 }
 
 if (q.type === 'bowtie') {
-note('点一个选项，再点同一类的空格，把它放进去；点已填的空格可清空。情况 1 项、行动 2 项、监测参数 2 项。');
-var grid = el('div', 'ngn-bowtie');
+note('拖动选项到同一类的空格，或点一个选项、再点空格；点已填的空格可清空。情况 1 项、行动 2 项、监测参数 2 项。');
+var grid = el('div', 'ngn-bowtie-diagram');
 var selected = container._ngnSel || null;
       function setSelected(v) { selected = v; container._ngnSel = v; Array.prototype.forEach.call(container.querySelectorAll('.ngn-token'), function (t) { t.classList.toggle('selected', t.textContent === v); }); }
 var slots = { condition: ans.condition || null, actions: (ans.actions || []).slice(), parameters: (ans.parameters || []).slice()};
 function syncSlots() {
 ans = { condition: slots.condition, actions: slots.actions.slice(), parameters: slots.parameters.slice()};
 }
-function slotBox(title, key, capacity) {
-var box = el('div', 'ngn-slotbox');
+function slotBox(title, key, capacity, cls) {
+var box = el('div', 'ngn-slotbox' + (cls ? ' ' + cls : ''));
 box.appendChild(el('h4', '', title));
 var list = el('div', 'ngn-slots');
 for (var i = 0; i < capacity; i++) {
@@ -505,13 +569,17 @@ var isC = opt === a.condition || a.actions.indexOf(opt)!== -1 || a.parameters.in
 markCorrectness(b, isC, placed);
 }
 b.addEventListener('click', function () { setSelected(selected === opt ? null : opt); });
+(function (tok, val) {
+var cat = d.conditionOptions.indexOf(val)!== -1 ? 'condition' : d.actionOptions.indexOf(val)!== -1 ? 'actions' : 'parameters';
+attachTokenDrag(tok, function (slotEl) { return slotEl.getAttribute('data-key') === cat; }, function (slotEl) { setSelected(val); slotEl.click(); });
+})(b, opt);
 col.appendChild(b);
 });
 return col;
 }
-grid.appendChild(slotBox('护理行动（2 项）', 'actions', 2));
-grid.appendChild(slotBox('最可能的情况（1 项）', 'condition', 1));
-grid.appendChild(slotBox('监测参数（2 项）', 'parameters', 2));
+grid.appendChild(slotBox('护理行动（2 项）', 'actions', 2, 'ngn-wing ngn-wing-left'));
+grid.appendChild(slotBox('最可能的情况（1 项）', 'condition', 1, 'ngn-knot'));
+grid.appendChild(slotBox('监测参数（2 项）', 'parameters', 2, 'ngn-wing ngn-wing-right'));
 container.appendChild(grid);
 var tokRow = el('div', 'ngn-bowtie');
 tokRow.appendChild(tokenCol('护理行动选项', d.actionOptions));
@@ -578,7 +646,7 @@ var blanks = d.blanks || [];
 var cur = (ans || []).slice();
 while (cur.length < blanks.length) cur.push(-1);
 if (isDrag) {
-note('点一个选项，再点一个空格，把它放进去；点已填的空格可清空。');
+note('拖动选项到空格，或点一个选项、再点空格；点已填的空格可清空。');
 var sel2 = container._ngnSel || null;
         function setSel2(v) { sel2 = v; container._ngnSel = v; Array.prototype.forEach.call(container.querySelectorAll('.ngn-token'), function (t) { t.classList.toggle('selected', t.textContent === v); }); }
 var sent = el('div', 'ngn-cloze');
@@ -608,6 +676,9 @@ allOpts.forEach(function (opt) {
 var b = el('button', 'ngn-token' + (sel2 === opt? ' selected': ''), opt);
 b.type = 'button'; b.disabled = disabled;
 b.addEventListener('click', function () { setSel2(opt); });
+(function (tok, val) {
+attachTokenDrag(tok, function (slotEl) { return slotEl.classList.contains('ngn-slot'); }, function (slotEl) { setSel2(val); slotEl.click(); });
+})(b, opt);
 bank.appendChild(b);
 });
 container.appendChild(bank);
@@ -648,7 +719,7 @@ var isDragT = q.type === 'drag-table';
 var curT = (ans || []).slice();
 while (curT.length < (d.rows || []).length) curT.push(-1);
 if (isDragT) {
-note('点一个选项，再点一行里的空格，把它放进去；点已填的空格可清空。');
+note('拖动选项到每一行的空格，或点一个选项、再点空格；点已填的空格可清空。');
 var selT = container._ngnSel || null;
         function setSelT(v) { selT = v; container._ngnSel = v; Array.prototype.forEach.call(container.querySelectorAll('.ngn-token'), function (t) { t.classList.toggle('selected', t.textContent === v); }); }
 var tbl2 = el('table', 'data-table ngn-table');
@@ -679,6 +750,9 @@ all2.forEach(function (opt) {
 var b = el('button', 'ngn-token' + (selT === opt? ' selected': ''), opt);
 b.type = 'button'; b.disabled = disabled;
 b.addEventListener('click', function () { setSelT(opt); });
+(function (tok, val) {
+attachTokenDrag(tok, function (slotEl) { return slotEl.classList.contains('ngn-slot'); }, function (slotEl) { setSelT(val); slotEl.click(); });
+})(b, opt);
 bank2.appendChild(b);
 });
 container.appendChild(bank2);

@@ -9,7 +9,7 @@
 
 // Bump VERSION on every release: a new CACHE_NAME makes old cached
 // shell files get deleted on activate, so phones get the new code.
-var VERSION = '3';
+var VERSION = '4';
 var CACHE_NAME = 'nclex-practice-' + VERSION;
 var APP_SHELL = [
   './',

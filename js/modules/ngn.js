@@ -22,7 +22,8 @@
     submitted: {},    // id -> true（已在 Tutor 模式提交并记过进度）
     renderer: null,   // 当前 NCLEXNGN 渲染句柄 {getAnswer}
     qStart: null,
-    resultsHtml: ''
+    resultsHtml: '',
+    homeNote: ''
   };
 
   function $(view, id) { return view.querySelector('#' + id); }
@@ -108,17 +109,51 @@
       list.innerHTML = '<p class="muted">本期题库没有 NGN 题。</p>';
       tl.innerHTML = '';
     }
+    if (state.homeNote) {
+      var n = document.createElement('p');
+      n.className = 'error';
+      n.textContent = state.homeNote;
+      state.homeNote = '';
+      $(view, 'ngnHomeCard').insertBefore(n, $(view, 'ngnHomeCard').firstChild);
+    }
+  }
+
+  // 三张卡的显隐只由 state.screen 决定，任何路径都不许同时显示两张卡。
+  function syncCards(view) {
+    var home = $(view, 'ngnHomeCard');
+    var quiz = $(view, 'ngnQuizCard');
+    var res = $(view, 'ngnResultsScreen');
+    if (!home || !quiz || !res) return;
+    home.classList.toggle('hidden', state.screen !== 'home');
+    quiz.classList.toggle('hidden', state.screen !== 'quiz');
+    res.classList.toggle('hidden', state.screen !== 'results');
+  }
+
+  // 把指定的卡滚动到视野内（手机上做题卡在首页卡下面，必须滚过去；
+  // 不要用 window.scrollTo(0, 0)，滚动容器是 .shell-main）。
+  function scrollCardIntoView(view, id) {
+    var c = $(view, id);
+    if (c && typeof c.scrollIntoView === 'function') {
+      try { c.scrollIntoView({ block: 'start' }); } catch (e) { c.scrollIntoView(); }
+    }
   }
 
   function startQuiz(view, list) {
+    if (!list || !list.length) {
+      state.screen = 'home';
+      state.homeNote = '这组没有题目，已返回首页。';
+      syncCards(view);
+      buildHome(view);
+      scrollCardIntoView(view, 'ngnHomeCard');
+      return;
+    }
     state.quiz = list.slice();
     state.index = 0;
     state.answers = {}; state.submitted = {}; state.renderer = null;
     state.screen = 'quiz';
-    $(view, 'ngnResultsScreen').classList.add('hidden');
-    $(view, 'ngnQuizCard').classList.remove('hidden');
+    syncCards(view);
     renderQuestion(view);
-    window.scrollTo(0, 0);
+    scrollCardIntoView(view, 'ngnQuizCard');
   }
 
   function current() { return state.quiz[state.index]; }
@@ -216,25 +251,28 @@
       '<button id="ngnBackBtn2" class="btn" type="button">返回 NGN 首页</button>';
     state.resultsHtml = html;
     state.screen = 'results';
-    $(view, 'ngnQuizCard').classList.add('hidden');
+    syncCards(view);
     var res = $(view, 'ngnResultsScreen');
-    res.classList.remove('hidden');
     res.innerHTML = html;
+    wireResultButtons(view, res);
+    scrollCardIntoView(view, 'ngnResultsScreen');
+  }
+
+  function wireResultButtons(view, res) {
     $(view, 'ngnRestartBtn').addEventListener('click', function () {
       state.answers = {}; state.submitted = {}; state.renderer = null;
       state.index = 0;
       state.screen = 'quiz';
-      res.classList.add('hidden');
-      $(view, 'ngnQuizCard').classList.remove('hidden');
+      syncCards(view);
       renderQuestion(view);
+      scrollCardIntoView(view, 'ngnQuizCard');
     });
     $(view, 'ngnBackBtn2').addEventListener('click', function () {
-      res.classList.add('hidden');
-      $(view, 'ngnQuizCard').classList.add('hidden');
       state.screen = 'home';
+      syncCards(view);
       buildHome(view);
+      scrollCardIntoView(view, 'ngnHomeCard');
     });
-    window.scrollTo(0, 0);
   }
 
   function render(view) {
@@ -258,32 +296,23 @@
     $(view, 'ngnFinishBtn').addEventListener('click', function () { finish(view); });
     $(view, 'ngnBackBtn').addEventListener('click', function () {
       collectAnswer();
-      $(view, 'ngnQuizCard').classList.add('hidden');
-      $(view, 'ngnResultsScreen').classList.add('hidden');
       state.screen = 'home';
+      syncCards(view);
       buildHome(view);
+      scrollCardIntoView(view, 'ngnHomeCard');
     });
+    // 空组保护：quiz 状态但没有题，不得显示空白，直接回首页并提示。
+    if (state.screen === 'quiz' && !state.quiz.length) {
+      state.screen = 'home';
+      state.homeNote = '这组没有题目，已返回首页。';
+    }
+    syncCards(view);
     if (state.screen === 'quiz') {
-      $(view, 'ngnQuizCard').classList.remove('hidden');
       renderQuestion(view);
     } else if (state.screen === 'results') {
       var res = $(view, 'ngnResultsScreen');
-      res.classList.remove('hidden');
       res.innerHTML = state.resultsHtml;
-      $(view, 'ngnRestartBtn').addEventListener('click', function () {
-        state.answers = {}; state.submitted = {}; state.renderer = null;
-        state.index = 0;
-        state.screen = 'quiz';
-        res.classList.add('hidden');
-        $(view, 'ngnQuizCard').classList.remove('hidden');
-        renderQuestion(view);
-      });
-      $(view, 'ngnBackBtn2').addEventListener('click', function () {
-        res.classList.add('hidden');
-        $(view, 'ngnQuizCard').classList.add('hidden');
-        state.screen = 'home';
-        buildHome(view);
-      });
+      wireResultButtons(view, res);
     } else {
       buildHome(view);
     }
@@ -300,16 +329,29 @@
     state.answers = {}; state.submitted = {}; state.renderer = null;
     state.screen = 'quiz';
     if (window.NCLEXLayout) window.NCLEXLayout.showModule('ngn');
-    window.scrollTo(0, 0);
+    var c = document.getElementById('ngnQuizCard');
+    if (c && typeof c.scrollIntoView === 'function') {
+      try { c.scrollIntoView({ block: 'start' }); } catch (e) { c.scrollIntoView(); }
+    }
   }
 
   window.NCLEXNGNModule = {
     startQuiz: function (list) {
+      if (!list || !list.length) {
+        state.screen = 'home';
+        state.homeNote = '这组没有题目，已返回首页。';
+        if (window.NCLEXLayout) window.NCLEXLayout.showModule('ngn');
+        return;
+      }
       state.quiz = list.slice();
       state.index = 0;
       state.answers = {}; state.submitted = {}; state.renderer = null;
       state.screen = 'quiz';
       if (window.NCLEXLayout) window.NCLEXLayout.showModule('ngn');
+      var c = document.getElementById('ngnQuizCard');
+      if (c && typeof c.scrollIntoView === 'function') {
+        try { c.scrollIntoView({ block: 'start' }); } catch (e) { c.scrollIntoView(); }
+      }
     },
     jumpToQuestion: jumpToQuestion
   };
