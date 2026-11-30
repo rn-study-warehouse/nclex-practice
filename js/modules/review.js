@@ -12,12 +12,19 @@
 
   function app() { return window.NCLEXApp || null; }
 
+  function isNGN(q) { return !!q && typeof q.id === 'string' && q.id.indexOf('NGN') === 0; }
+
   function questionHtml(q, showAnswer, actions) {
+    var ngn = isNGN(q);
     var html = '<div class="wrong-item"><p><strong>' + U.esc(q.id) + ' · ' + U.esc(q.category) + '</strong> ' +
-      '<span class="tag">' + (q.type === 'SATA' ? '多选' : '单选') + '</span></p>' +
+      '<span class="tag">' + (ngn ? (window.NCLEXNGN ? U.esc(window.NCLEXNGN.typeLabel(q.type)) : 'NGN') : (q.type === 'SATA' ? '多选' : '单选')) + '</span></p>' +
       '<p>' + U.esc(q.stem) + '</p>';
     if (showAnswer) {
-      html += '<p>正确答案：' + U.esc(q.correct.join(', ')) + '</p><p>' + U.esc(q.rationale) + '</p>';
+      if (ngn && window.NCLEXNGN) {
+        html += '<p>' + U.esc(window.NCLEXNGN.correctText(q)) + '</p><p>' + U.esc(q.rationale) + '</p>';
+      } else {
+        html += '<p>正确答案：' + U.esc(q.correct.join(', ')) + '</p><p>' + U.esc(q.rationale) + '</p>';
+      }
     }
     if (actions) html += '<p>' + actions + '</p>';
     return html + '</div>';

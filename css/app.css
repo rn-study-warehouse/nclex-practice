@@ -4,12 +4,14 @@
   --bg: #f6f7f9; --surface: #ffffff; --text: #1a1d21; --muted: #5b6470;
   --border: #d7dce1; --primary: #0b6fa4; --primary-text: #ffffff;
   --correct: #1e7d32; --correct-bg: #e6f4ea; --wrong: #b3261e; --wrong-bg: #fce8e6;
+  --warn: #8a6100; --warn-bg: #fdf3d7;
   --nav-bg: #eef2f5;
 }
 [data-theme="dark"] {
   --bg: #121417; --surface: #1d2024; --text: #e8eaed; --muted: #a8b0b8;
   --border: #3a4048; --primary: #4da3d8; --primary-text: #06121a;
   --correct: #81c995; --correct-bg: #1d3a24; --wrong: #f28b82; --wrong-bg: #3d1a17;
+  --warn: #f2b544; --warn-bg: #3a2f10;
   --nav-bg: #23272c;
 }
 * { box-sizing: border-box; }
@@ -102,3 +104,44 @@ label { display: block; margin: 8px 0; }
   body * { display: none !important; }
   body::after { content: "打印已禁用。"; display: block !important; }
 }
+
+/* ---------- NGN 专项训练 ---------- */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 14px;
+  background: var(--warn-bg); color: var(--warn); border: 1px solid var(--border); }
+.badge.sample { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.qmeta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ngn-case { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 12px 0; background: var(--nav-bg); }
+.ngn-case-title { margin: 4px 0 8px; }
+.ngn-case-tab { margin: 8px 0; }
+.ngn-case-tab h4 { margin: 6px 0 2px; color: var(--primary); }
+.ngn-case-tab p { margin: 2px 0; }
+.ngn-phase { border-left: 4px solid var(--primary); padding: 4px 12px; margin: 10px 0; background: var(--surface); }
+.ngn-phase h4 { margin: 4px 0; color: var(--primary); }
+.ngn-hint { margin: 8px 0; }
+.ngn-table td, .ngn-table th { vertical-align: top; }
+.ngn-rowlabel { font-weight: 600; }
+.ngn-matrix-cell { display: block; padding: 6px; border-radius: 6px; cursor: pointer; }
+.ngn-matrix-cell input { width: 20px; height: 20px; accent-color: var(--primary); }
+.ngn-bowtie { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin: 10px 0; }
+.ngn-slotbox { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--surface); }
+.ngn-slotbox h4 { margin: 2px 0 8px; }
+.ngn-slots { display: flex; flex-direction: column; gap: 8px; }
+.ngn-slot { width: 100%; text-align: left; min-height: 48px; border-style: dashed; }
+.ngn-slot.inline { width: auto; min-width: 120px; display: inline-block; vertical-align: middle; margin: 0 4px; }
+.ngn-tokens { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 10px 0; background: var(--surface); }
+.ngn-tokens h4 { margin: 2px 0 8px; }
+.ngn-token { display: inline-block; margin: 4px; text-align: left; }
+.ngn-token.selected { border: 2px solid var(--primary); font-weight: bold; }
+.ngn-token.placed { opacity: .55; }
+.ngn-cloze { line-height: 2.2; margin: 10px 0; }
+.ngn-cloze select { width: auto; min-width: 160px; display: inline-block; margin: 0 4px; }
+.ngn-seg { display: inline; text-align: left; padding: 2px 6px; margin: 2px; border: 1px solid transparent; background: transparent; min-height: 0; min-width: 0; }
+.ngn-seg.on { background: var(--warn-bg); border-color: var(--warn); }
+.ngn-highlight-text { line-height: 1.9; }
+.ngn-order-row { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 8px 0; background: var(--surface); }
+.ngn-order-num { font-weight: bold; flex: none; width: 28px; text-align: center; }
+.ngn-order-row .grow { flex: 1; }
+.ngn-correct { background: var(--correct-bg) !important; border-color: var(--correct) !important; }
+.ngn-wrong { background: var(--wrong-bg) !important; border-color: var(--wrong) !important; }
+.ngn-type-row { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.ngn-type-row .grow { flex: 1; }

@@ -87,6 +87,19 @@
     });
   }
 
+  // Parse NGN JSON (optional): a JSON array of NGN items, validated by
+  // NCLEXNGN.validateNGNBank. Returns [] when the box is empty (caller
+  // decides whether that means "no NGN questions" or "keep the old ones").
+  function parseNGN(text) {
+    if (!text || !text.trim()) return [];
+    var parsed;
+    try { parsed = JSON.parse(text); }
+    catch (e) { throw new Error('NGN JSON 解析失败：' + e.message); }
+    var errs = NCLEXNGN.validateNGNBank(parsed);
+    if (errs.length) throw new Error('NGN 校验失败（' + errs.length + ' 处）：' + errs.slice(0, 5).join('；'));
+    return parsed;
+  }
+
   // Parse user list: one user per line, "Name,passphrase"
   // In UPDATE mode the list may be empty (no new users to add).
   function parseUsers(text, allowEmpty) {
@@ -130,6 +143,10 @@
       var mode = document.querySelector('input[name="mode"]:checked').value;
       var questions = parseCSV($('csvInput').value);
       log('CSV 解析通过：' + questions.length + ' 道题。');
+      var ngnText = $('ngnInput').value;
+      var ngnGiven = !!(ngnText && ngnText.trim());
+      var ngnQuestions = parseNGN(ngnText);
+      if (ngnGiven) log('NGN JSON 校验通过：' + ngnQuestions.length + ' 道题。');
       var users = parseUsers($('usersInput').value, mode === 'update');
       log('用户列表通过：' + users.length + ' 人。');
       var version = 1;
@@ -144,6 +161,10 @@
         NCLEXDataLoader.validateBankFile(existing);
         var unlocked = await NCLEXCrypto.tryUnlock(existing, existingPass);
         if (!unlocked) throw new Error('现有口令不正确，无法解锁旧题库。');
+        if (!ngnGiven) {
+          ngnQuestions = (unlocked.bank && unlocked.bank.ngn) || [];
+          log('NGN 框为空：保留旧题库里的 ' + ngnQuestions.length + ' 道 NGN 题。');
+        }
         dataKey = unlocked.dataKey;
         dataKeyRaw = unlocked.dataKeyRaw;
         slots = existing.slots.slice(); // keep existing slots unchanged
@@ -164,6 +185,7 @@
           log('新增用户 slot：' + users[i].name);
         }
       } else {
+        if (!ngnGiven) log('注意：REVOKE 模式且 NGN 框为空，新题库将不含 NGN 题；如需保留，请先填入 NGN JSON。', true);
         // REVOKE: brand-new data key, slots only for the listed users.
         dataKey = await NCLEXCrypto.generateDataKey();
         dataKeyRaw = await NCLEXCrypto.exportRawKey(dataKey);
@@ -174,7 +196,9 @@
         log('REVOKE：已生成新数据密钥，旧口令全部失效；为 ' + users.length + ' 人重建 slot。');
       }
 
-      var encBank = await NCLEXCrypto.encryptBank(dataKey, { questions: questions });
+      var bankPayload = { questions: questions };
+      if (ngnQuestions.length) bankPayload.ngn = ngnQuestions;
+      var encBank = await NCLEXCrypto.encryptBank(dataKey, bankPayload);
       var bankFile = {
         version: version,
         created: new Date().toISOString(),
@@ -211,6 +235,13 @@
       if (!f) { log('请先选择 CSV 文件。', true); return; }
       var reader = new FileReader();
       reader.onload = function () { $('csvInput').value = reader.result; log('CSV 已载入文本框。'); };
+      reader.readAsText(f, 'UTF-8');
+    });
+    $('loadNgnBtn').addEventListener('click', function () {
+      var f = $('ngnFileInput').files[0];
+      if (!f) { log('请先选择 NGN JSON 文件。', true); return; }
+      var reader = new FileReader();
+      reader.onload = function () { $('ngnInput').value = reader.result; log('NGN JSON 已载入文本框。'); };
       reader.readAsText(f, 'UTF-8');
     });
   });

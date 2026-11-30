@@ -18,6 +18,13 @@
     <button id="loadCsvBtn" type="button">载入 CSV 到下方文本框</button>
     <textarea id="csvInput" placeholder="id,type,category,stem,options,correct,rationale&#10;Q001,MCQ,Fundamentals,..."></textarea>
 
+    <h2>1b. NGN 题目 JSON（可选）</h2>
+    <p class="muted">NGN 专项训练的题目（Bow-Tie、Trend、矩阵、下拉、拖拽、高亮、选 N、排序、Unfolding Case Study），用 JSON 数组表示，格式见 <code>js/ngn.js</code> 文件头的说明；工具会用 <code>NCLEXNGN.validateNGNBank</code> 校验，不通过会报错并拒绝生成。留空表示不改 NGN 题（UPDATE 模式会保留旧题库里的 NGN 题）。<br>
+    NGN 题与 MCQ/SATA 题放在同一个加密题库文件里（<code>bank.ngn</code> 数组），用同一把数据密钥加密、一次登录解锁。</p>
+    <input type="file" id="ngnFileInput" accept=".json,application/json">
+    <button id="loadNgnBtn" type="button">载入 NGN JSON 到下方文本框</button>
+    <textarea id="ngnInput" placeholder='[{"id":"NGN001","type":"bowtie", ...}]'></textarea>
+
     <h2>2. 用户列表</h2>
     <p class="muted">每行一位用户，格式：<code>姓名,口令</code>。口令至少 12 个字符，否则会被拒绝。<br>
     REVOKE 模式：这里列出<strong>保留</strong>的全部用户。<br>
@@ -56,6 +63,7 @@
 </div>
 <script src="js/crypto.js"></script>
 <script src="js/data-loader.js"></script>
+<script src="js/ngn.js"></script>
 <script src="js/owner.js"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@
     bankFile: null,       // encrypted bank file object (public data)
     session: null,        // { name, dataKey, dataKeyRaw, bank } — memory only
     questions: [],        // decrypted questions — memory only
+    ngnQuestions: [],     // decrypted NGN questions (bank.ngn) — memory only
     filtered: [],         // questions after category filter
     index: 0,
     mode: 'tutor',        // 'tutor' | 'timed'
@@ -62,6 +63,11 @@
     for (var i = 0; i < state.questions.length; i++) if (state.questions[i].id === id) return state.questions[i];
     return null;
   }
+  function findNGNQuestion(id) {
+    for (var i = 0; i < state.ngnQuestions.length; i++) if (state.ngnQuestions[i].id === id) return state.ngnQuestions[i];
+    return null;
+  }
+  function isNGNId(id) { return typeof id === 'string' && id.indexOf('NGN') === 0; }
   function getStats() {
     var p = loadProgress();
     var total = state.questions.length, attempted = 0, correct = 0;
@@ -112,10 +118,16 @@
     isLoggedIn: function () { return !!state.session; },
     getUserName: function () { return state.session ? state.session.name : ''; },
     getQuestions: function () { return state.questions.slice(); },
+    getNGNQuestions: function () { return state.ngnQuestions.slice(); },
+    getMode: function () { return state.mode; },
+    setMode: function (m) { if (m === 'tutor' || m === 'timed') state.mode = m; },
+    // NGN 进度与 MCQ 共用同一套本地进度（只存题号 + 对错 + 日期）：
+    // 满分算答对，其余算答错；按点得分本身只显示在反馈里，不存。
+    recordResult: function (id, correct) { saveProgress(id, !!correct); },
     getProgress: function () { return loadProgress(); },
     getWrongQuestions: function () {
       var p = loadProgress(), mastered = loadIdList(masteredKey());
-      return state.questions.filter(function (q) {
+      return state.questions.concat(state.ngnQuestions).filter(function (q) {
         return p[q.id] && !p[q.id].correct && mastered.indexOf(q.id) === -1;
       });
     },
@@ -138,6 +150,11 @@
     },
     jumpToQuestion: function (id) {
       if (!state.session) return;
+      // NGN 题交给 NGN 模块（单题开练）；MCQ/SATA 走原有刷题视图。
+      if (isNGNId(id) && window.NCLEXNGNModule && typeof window.NCLEXNGNModule.jumpToQuestion === 'function') {
+        window.NCLEXNGNModule.jumpToQuestion(id);
+        return;
+      }
       if (window.NCLEXLayout) window.NCLEXLayout.showModule('practice');
       var sel = $('categoryFilter');
       if (sel) sel.value = 'all';
@@ -201,14 +218,14 @@
   }
 
   /* ---------- anti-copy deterrence (cannot block screenshots) ----------
-     【与数据流相关的改动】防复制范围缩小到刷题区（#view-practice）
-     与登录页：题目与解析仍受保护；手册、知识点、资料等自写学习
-     内容改为允许选中与复制（便于查词、做笔记），因为它们不是受
-     保护的题目。 */
+     【与数据流相关的改动】防复制范围缩小到刷题区（#view-practice）、
+     NGN 训练区（#view-ngn）与登录页：题目与解析仍受保护；手册、知识
+     点、资料等自写学习内容改为允许选中与复制（便于查词、做笔记），
+     因为它们不是受保护的题目。 */
   function inProtectedArea(e) {
     var t = e.target;
     if (!t || !t.closest) return false;
-    return !!t.closest('#view-practice, #loginScreen');
+    return !!t.closest('#view-practice, #view-ngn, #loginScreen');
   }
   function installDeterrence() {
     document.addEventListener('copy', function (e) { if (inProtectedArea(e)) e.preventDefault(); });
@@ -274,6 +291,7 @@
     state.session = result;
     state.progressKey = await progressKeyForName(result.name);
     state.questions = result.bank.questions || [];
+    state.ngnQuestions = result.bank.ngn || [];
     state.mode = $('modeSelect').value;
     // 【外壳改动】登录成功后由布局层显示应用外壳（顶栏/导航/工具栏）
     // 并切到刷题模块；题目解密与进度 key 的逻辑未动。

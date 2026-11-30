@@ -2,13 +2,14 @@
 
 给护理学生和 3 位学习伙伴用的私人学习平台：加密题库、护理手册、知识点总结、学习资料、视频课程、错题本、收藏夹、学习记录与全站检索。网站是纯静态文件，可以放在 GitHub Pages 上，不用服务器、不用数据库。
 
-> 重要：这里的 5 道题全部是**虚构的示例题**，不是任何真实题库的题目。不要把真实题库的题目放进来。
+> 重要：这里的 5 道 MCQ/SATA 题与 65 道 NGN 题全部是**虚构的示例题**，不是任何真实题库的题目。不要把真实题库的题目放进来。
 
 ## 本站模块（登录后左侧导航）
 
 | 模块 | 说明 |
 |---|---|
 | 题库与模拟考试 | 原有刷题功能：Tutor / Timed、分类筛选、判分、成绩统计、错题列表。 |
+| NGN 专项训练 | 65 道自写 NGN 示例题：蝴蝶题、趋势题、矩阵、下拉填空、拖拽、高亮、选 N 项、排序、Unfolding Case Study（2 个病例）。只训练题型格式，不是 CAT 自适应模拟。 |
 | 护理知识手册 | 自写基础护理文章（目前 2 篇：ABCDE 评估法、ADPIE 护理程序）。 |
 | 知识点分类与总结 | 按题库类别整理的要点；Fundamentals、Pharmacology、Medical-Surgical 已有要点，其余类别建设中。 |
 | 学习资料 | PDF / Word 资料清单（目前为示例条目，文件待上传）。 |
@@ -41,7 +42,12 @@
 | `js/modules/dashboard.js` | 学习总览模块：由本地进度算出统计数字。 |
 | `js/modules/search.js` | 全站检索模块：查静态索引 + 内存里的已解密题目（只在内存里比对）。 |
 | `js/app.js` | 刷题逻辑：登录、水印、计时、标记、收藏、Tutor / Timed 模式、判分、成绩统计、错题；另向其他模块提供只读桥 `window.NCLEXApp`（见“v5 改动说明”）。 |
+| `js/ngn.js` | NGN 题型引擎（浏览器和 Node 都能用）：14 种题型定义、校验、按点计分、渲染。与 `js/crypto.js` 写法一致，不碰加密与数据加载。 |
+| `js/modules/ngn.js` | NGN 专项训练模块：首页（病例 + 按题型练）、做题、交卷、成绩；NGN 错题进错题本，“重做”可跳回 NGN 做题。 |
 | `js/owner.js` | Owner Tool 的逻辑：解析 CSV、检查口令长度、UPDATE / REVOKE、生成加密文件和 manifest。 |
+| `tests/merge-bank.test.cjs` | 验证合并题库：4 位示例用户都能解锁，5 道 MCQ/SATA + 65 道 NGN（口令只从环境变量读，不在文件里）。 |
+| `tests/ngn-v5.test.cjs` | jsdom 端到端冒烟测试：登录、NGN 首页、病例流程、14 种题型、错题本（需先装 jsdom，见文件头说明）。 |
+| `private/merge-ngn-bank.cjs` | 一次性合并工具：把同步版的 65 道 NGN 题并进线上题库（UPDATE 语义，口令只从环境变量读；`private/` 不进仓库）。 |
 | `content/handbook/index.json` | 手册目录（文章标题、分类、文件名、关键词）。 |
 | `content/handbook/abcde.html`、`content/handbook/adpie.html` | 手册示例文章（自写）。 |
 | `content/topics.json` | 知识点：按类别分的要点列表（自写）。 |
@@ -49,10 +55,10 @@
 | `content/videos/index.json` | 视频课程清单（标题、分类、时长、文件名；文件为空时显示“待上传”）。 |
 | `content/search-index.json` | 全站检索的静态索引（手册、知识点、资料、视频的标题与关键词；**不含任何题目原文**）。 |
 | `manifest.webmanifest` | PWA 清单：应用名、独立显示、主题色、图标。只用相对路径。 |
-| `sw.js` | Service Worker：只缓存应用外壳（`index.html`、`css/`、`js/`、`content/`）；题库文件（`bank/`）永远走网络、不缓存。当前 VERSION = '2'。 |
+| `sw.js` | Service Worker：只缓存应用外壳（`index.html`、`css/`、`js/`、`content/`）；题库文件（`bank/`）永远走网络、不缓存。当前 VERSION = '3'。 |
 | `icons/icon-192.png`、`icons/icon-512.png` | PWA 图标（本地生成，无外部图片）。 |
 | `bank/manifest.json` | 告诉网站“最新的题库文件是哪一个”。每次更新题库都要一起换掉它，避免浏览器用旧缓存。 |
-| `bank/bank-6a7faaeb403e.json` | 加密后的题库文件（示例）。文件名里的 `6a7faaeb403e` 是内容 hash 的前 12 位，内容一变文件名就变。 |
+| `bank/bank-45fcdc330f6c.json` | 加密后的题库文件（示例：5 道 MCQ/SATA + 65 道 NGN）。文件名里的 `45fcdc330f6c` 是内容 hash 的前 12 位，内容一变文件名就变。 |
 | `.gitignore` | 告诉 Git 不要提交 `private/` 文件夹和任何明文输出。 |
 | `private/sample-bank.csv` | 示例题目 CSV（明文，仅本地用，**不要提交**）。 |
 | `private/users.json` | 示例用户和口令（明文，仅本地用，**不要提交**）。 |
@@ -69,6 +75,18 @@
   3. 防复制范围缩小到刷题区与登录页：题目与解析仍受保护；手册、知识点等自写学习内容改为允许选中与复制（便于查词、做笔记）。
 - `js/crypto.js` 一个字未改；解密流程、UPDATE / REVOKE、进度格式均未动。
 - 搜索不写任何明文题干进文件：题目搜索在内存里比对已解密的题目；`content/search-index.json` 里只有手册、知识点、资料、视频的标题与关键词。
+
+---
+
+## NGN 专项训练（2026-11-30 新增）
+
+左导航“NGN 专项训练”：65 道自写虚构示例题（SAMPLE），覆盖 14 种 NGN 题型——Bow-Tie（蝴蝶题）5、Trend（趋势题）5、Matrix 单选 6 / 多选 6、Drop-Down Cloze（下拉填空）6 / Rationale（下拉推理）5 / Table（表格下拉）4、Drag-and-Drop in Table（拖拽表格）4 / Cloze（拖拽填空）4 / Rationale（拖拽推理）2、Highlight in Text（文本高亮）4 / Table（表格高亮）4、Multiple Response Select N（选 N 项）6、Ordering（排序题）4，另有 2 个 Unfolding Case Study（病例 A：心衰加重 ×6 题；病例 B：COPD 急性加重 ×6 题）。
+
+- **题型是学的，题目是自写的。** 题型结构、格式与评分逻辑参考了一本 NGN 辅导书（Silvestri 等《Strategies for Student Success on the Next Generation NCLEX (NGN) Test Items》）的题型说明；书里的示例题一道都没抄，65 道题的病例、题干、选项、解析全部是新写的虚构内容。书只私下学习，不上站。
+- **计分：** 多数题型按点给分（答对的点得分，答错不得分，不扣分）；下拉推理与拖拽推理无部分分，须整题全对才得分；矩阵每行独立计分；蝴蝶题按条件、行动、监测参数分别计分。每题标注六项临床判断技能之一（Recognize Cues 等）。
+- **诚实说明：本站只训练 NGN 题型格式，不是 CAT 自适应模拟。** 本站没有自适应算法与校准题库，不能预测 NCLEX 考试结果。成绩页与模块首页都写明了这一点。
+- **进度：** NGN 与 MCQ 共用同一套本地进度（只存题号 + 对错 + 日期）：满分算答对，其余算答错；按点得分本身只显示在反馈里，不存。NGN 错题进错题本，“重做”可跳回 NGN 做题。
+- **加 NGN 题：** Owner Tool（`owner.html`）第 1b 栏粘贴 NGN JSON 数组（格式见 `js/ngn.js` 文件头），工具会校验；UPDATE 模式留空即保留旧题库里的 NGN 题，REVOKE 模式留空则新库不含 NGN 题。NGN 题与 MCQ/SATA 题放在同一个加密题库文件（`bank.ngn` 数组），同一把数据密钥、一次登录解锁。
 
 ---
 
@@ -159,7 +177,7 @@
 |---|---|---|
 | 纯静态文件，可放 GitHub Pages | ✅ 做到 | 只有 HTML / CSS / JS / JSON，没有后端。 |
 | 不用外部脚本、字体、CDN、统计、API 调用；中国大陆零第三方请求 | ✅ 做到 | 所有 `src` / `href` 都是本地相对路径；已用 grep 检查 `index.html` / `owner.html` / `css/` / `js/` 里没有 `http` 链接、CDN、字体和分析代码。 |
-| 只用虚构示例数据（5 道题：3 MCQ、2 SATA） | ✅ 做到 | 5 道题均为原创虚构题，主题 Fundamentals / Pharmacology / Medical-Surgical；没有用真实题库题目。 |
+| 只用虚构示例数据（5 道 MCQ/SATA + 65 道 NGN） | ✅ 做到 | 70 道题均为原创虚构题；NGN 题只学了辅导书的题型格式，书中示例题一道都没抄。 |
 | 不在输出文件里放任何 API 密钥 | ✅ 做到 | 全仓库没有放任何密钥；已 grep 检查。 |
 | 明文题目、口令列表、明文输出放在 gitignored 的 `private/` 里；提供 `.gitignore`；公开仓库只有代码 + 加密题库 | ✅ 做到 | `.gitignore` 忽略 `private/`、`*.key`、`*.csv` 等；已在临时 Git 仓库里验证 `private/sample-bank.csv` 和 `private/users.json` 会被忽略。 |
 | 不部署、不推送、不发布 | ✅ 做到 | 本次只在本地建文件和做测试，没有执行任何部署 / push / 发布操作。 |
@@ -223,3 +241,12 @@
 - Grep 检查：公开文件（`private/` 之外）里没有示例口令、没有明文题干、没有任何外部 URL（含 README）。
 - `sw.js` 的 APP_SHELL 共 22 项，文件全部存在；全部 JSON（`content/*`、manifest、webmanifest）解析通过。
 - 未在真实手机浏览器里验证：手机端只保留了原有排版与 ≤720px 媒体查询，未做本轮优化；上线前仍需三位同学真机实测（见任务书）。
+
+## 测试结果（2026-11-30，NGN 移植）
+
+- 全部 JS 文件 `node --check` 通过（`js/crypto.js`、`js/data-loader.js`、`js/ngn.js`、`js/layout.js`、`js/app.js`、`js/owner.js`、`js/modules/*.js` 共 9 个、`sw.js`、`tests/*.cjs`）。
+- `js/crypto.js` MD5 仍为 `c187667ad969c753785a2740e0375adf`，`js/data-loader.js` 仍为 `ba4de97fe4499a9af8d608e965c1914c`，一个字未改；`js/ngn.js` 与同步版逐字节相同。
+- 题库合并（UPDATE 语义：同一把数据密钥、同一组 4 个 slot、新 IV）：新文件 `bank/bank-45fcdc330f6c.json`（版本 2），4 位示例用户各自用自己的口令都能解锁，5 道 MCQ/SATA（题号不变）+ 65 道 NGN，NGN 校验 0 错误。
+- jsdom 端到端冒烟测试（`tests/ngn-v5.test.cjs`，示例口令登录）：NGN 首页列出 2 个病例与 14 种题型；病例 A 6 道题全部满分并交卷；14 种单项题型各 1 道题全部满分；答错 1 道 NGN 题后错题本里出现该题，“重做”可跳回 NGN 做题。
+- Grep 检查：公开文件（`private/` 之外）里没有示例口令、没有明文题干、没有任何外部 URL；题库文件里无明文题目。
+- 未在真实手机浏览器里验证：上线前请 Ethan 在手机上实测登录一次，确认 NGN 模块能打开。
