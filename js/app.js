@@ -34,6 +34,126 @@
     });
   }
 
+  /* ---------- 对其他模块的只读桥（NCLEXApp） ----------
+     【与数据流相关的改动，在此集中说明】
+     新增 window.NCLEXApp，只读暴露内存里的题目与本地进度，供本站
+     其他模块（错题本、收藏夹、总览、搜索）使用；同源同页，不经过
+     网络，不改变任何存储格式：
+     - 题目仍只在内存里（state.questions），不写入任何存储；
+     - 进度仍只存题号 + 对错 + 日期（原有 localStorage key）；
+     - 新增两个同模式的本地 key，只存题号数组：
+       'nclex-favorites-<显示名SHA-256>'（收藏）、
+       'nclex-mastered-<显示名SHA-256>'（已掌握，用于从错题本隐藏）。
+     crypto.js、解密流程、UPDATE/REVOKE、进度格式均未动。 */
+  function hashSuffix() {
+    var k = state.progressKey || 'nclex-progress-v1';
+    return k.replace(/^nclex-progress-/, '');
+  }
+  function favKey() { return 'nclex-favorites-' + hashSuffix(); }
+  function masteredKey() { return 'nclex-mastered-' + hashSuffix(); }
+  function loadIdList(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function saveIdList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+  }
+  function findQuestion(id) {
+    for (var i = 0; i < state.questions.length; i++) if (state.questions[i].id === id) return state.questions[i];
+    return null;
+  }
+  function getStats() {
+    var p = loadProgress();
+    var total = state.questions.length, attempted = 0, correct = 0;
+    var dates = {}, byCatMap = {}, last7Map = {};
+    var today = new Date();
+    state.questions.forEach(function (q) {
+      if (!byCatMap[q.category]) byCatMap[q.category] = { name: q.category, total: 0, correct: 0 };
+      byCatMap[q.category].total++;
+      var rec = p[q.id];
+      if (rec) {
+        attempted++;
+        if (rec.correct) { correct++; byCatMap[q.category].correct++; }
+        if (rec.at) {
+          dates[rec.at] = true;
+          last7Map[rec.at] = last7Map[rec.at] || { total: 0, correct: 0 };
+          last7Map[rec.at].total++;
+          if (rec.correct) last7Map[rec.at].correct++;
+        }
+      }
+    });
+    var byCat = Object.keys(byCatMap).map(function (k) {
+      var b = byCatMap[k];
+      return { name: b.name, total: b.total, correct: b.correct,
+        pct: b.total ? Math.round(b.correct / b.total * 100) : 0 };
+    });
+    var last7 = [];
+    for (var d = 6; d >= 0; d--) {
+      var dt = new Date(today.getTime() - d * 86400000);
+      var ds = dt.toISOString().slice(0, 10);
+      var r = last7Map[ds];
+      if (r) last7.push({ date: ds, total: r.total, correct: r.correct,
+        pct: r.total ? Math.round(r.correct / r.total * 100) : 0 });
+    }
+    var streak = 0;
+    for (var s = 0; s < 365; s++) {
+      var sd = new Date(today.getTime() - s * 86400000).toISOString().slice(0, 10);
+      if (dates[sd]) streak++;
+      else break;
+    }
+    return {
+      total: total, attempted: attempted, correct: correct,
+      accuracy: attempted ? Math.round(correct / attempted * 100) : 0,
+      days: Object.keys(dates).length, streak: streak,
+      byCat: byCat, last7: last7
+    };
+  }
+  window.NCLEXApp = {
+    isLoggedIn: function () { return !!state.session; },
+    getUserName: function () { return state.session ? state.session.name : ''; },
+    getQuestions: function () { return state.questions.slice(); },
+    getProgress: function () { return loadProgress(); },
+    getWrongQuestions: function () {
+      var p = loadProgress(), mastered = loadIdList(masteredKey());
+      return state.questions.filter(function (q) {
+        return p[q.id] && !p[q.id].correct && mastered.indexOf(q.id) === -1;
+      });
+    },
+    getFavoriteQuestions: function () {
+      var favs = loadIdList(favKey());
+      return favs.map(findQuestion).filter(function (q) { return !!q; });
+    },
+    isFavorite: function (id) { return loadIdList(favKey()).indexOf(id) !== -1; },
+    toggleFavorite: function (id) {
+      var list = loadIdList(favKey());
+      var i = list.indexOf(id);
+      if (i === -1) list.push(id); else list.splice(i, 1);
+      saveIdList(favKey(), list);
+      return i === -1;
+    },
+    markMastered: function (id) {
+      var list = loadIdList(masteredKey());
+      if (list.indexOf(id) === -1) list.push(id);
+      saveIdList(masteredKey(), list);
+    },
+    jumpToQuestion: function (id) {
+      if (!state.session) return;
+      if (window.NCLEXLayout) window.NCLEXLayout.showModule('practice');
+      var sel = $('categoryFilter');
+      if (sel) sel.value = 'all';
+      applyFilter();
+      for (var i = 0; i < state.filtered.length; i++) {
+        if (state.filtered[i].id === id) { state.index = i; break; }
+      }
+      renderQuestion();
+      window.scrollTo(0, 0);
+    },
+    getStats: getStats,
+    refreshPractice: function () {
+      if (state.session && state.filtered.length) renderQuestion();
+    }
+  };
+
   /* ---------- theme ---------- */
   function applyTheme() {
     var saved = null;
@@ -41,8 +161,11 @@
     var dark = saved ? saved === 'dark'
       : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var label = dark ? '☀️ 浅色' : '🌙 深色';
     var btn = $('themeToggle');
-    if (btn) btn.textContent = dark ? '☀️ 浅色' : '🌙 深色';
+    if (btn) btn.textContent = label;
+    var btnApp = $('themeToggleApp');
+    if (btnApp) btnApp.textContent = label;
   }
   function toggleTheme() {
     var cur = document.documentElement.getAttribute('data-theme');
@@ -77,15 +200,26 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  /* ---------- anti-copy deterrence (cannot block screenshots) ---------- */
+  /* ---------- anti-copy deterrence (cannot block screenshots) ----------
+     【与数据流相关的改动】防复制范围缩小到刷题区（#view-practice）
+     与登录页：题目与解析仍受保护；手册、知识点、资料等自写学习
+     内容改为允许选中与复制（便于查词、做笔记），因为它们不是受
+     保护的题目。 */
+  function inProtectedArea(e) {
+    var t = e.target;
+    if (!t || !t.closest) return false;
+    return !!t.closest('#view-practice, #loginScreen');
+  }
   function installDeterrence() {
-    document.addEventListener('copy', function (e) { e.preventDefault(); });
-    document.addEventListener('cut', function (e) { e.preventDefault(); });
-    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    document.addEventListener('copy', function (e) { if (inProtectedArea(e)) e.preventDefault(); });
+    document.addEventListener('cut', function (e) { if (inProtectedArea(e)) e.preventDefault(); });
+    document.addEventListener('contextmenu', function (e) { if (inProtectedArea(e)) e.preventDefault(); });
+    document.addEventListener('dragstart', function (e) { if (inProtectedArea(e)) e.preventDefault(); });
     document.addEventListener('selectstart', function (e) {
-      // Allow selection only inside inputs / textareas.
+      // Allow selection only inside inputs / textareas, or outside the
+      // protected quiz area (handbook / topics / etc. are copyable).
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (!inProtectedArea(e)) return;
       e.preventDefault();
     });
   }
@@ -141,9 +275,14 @@
     state.progressKey = await progressKeyForName(result.name);
     state.questions = result.bank.questions || [];
     state.mode = $('modeSelect').value;
-    $('loginScreen').classList.add('hidden');
-    $('appScreen').classList.remove('hidden');
-    $('userName').textContent = result.name;
+    // 【外壳改动】登录成功后由布局层显示应用外壳（顶栏/导航/工具栏）
+    // 并切到刷题模块；题目解密与进度 key 的逻辑未动。
+    if (window.NCLEXLayout) window.NCLEXLayout.enterApp(result.name);
+    else {
+      $('loginScreen').classList.add('hidden');
+      $('appScreen').classList.remove('hidden');
+      $('userName').textContent = result.name;
+    }
     buildWatermark();
     watchWatermark();
     buildCategoryFilter();
@@ -214,6 +353,8 @@
     if (!q) { $('stem').textContent = '该类别下没有题目。'; return; }
     $('qCounter').textContent = '第 ' + (state.index + 1) + ' / ' + state.filtered.length + ' 题';
     $('flagBtn').textContent = state.flagged[q.id] ? '⚑ 已标记' : '⚑ 标记';
+    var favBtn = $('favBtn');
+    if (favBtn) favBtn.textContent = window.NCLEXApp.isFavorite(q.id) ? '★ 已收藏' : '☆ 收藏';
     $('stem').textContent = q.stem;
     $('qMeta').textContent = q.category + ' · ' + (q.type === 'SATA' ? '多选 (SATA)：选出所有正确项' : '单选 (MCQ)') +
       ' · ' + q.id;
@@ -334,9 +475,37 @@
     if ('serviceWorker' in navigator) {
       try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
     }
+    // 【外壳改动】初始化统一布局（顶栏/导航/工具栏/搜索接线）。
+    if (window.NCLEXLayout) window.NCLEXLayout.init();
     applyTheme();
     installDeterrence();
     $('themeToggle').addEventListener('click', toggleTheme);
+    var themeApp = $('themeToggleApp');
+    if (themeApp) themeApp.addEventListener('click', toggleTheme);
+    var favBtn = $('favBtn');
+    if (favBtn) favBtn.addEventListener('click', function () {
+      var q = currentQ(); if (!q) return;
+      window.NCLEXApp.toggleFavorite(q.id);
+      renderQuestion();
+    });
+    // 键盘快捷键（仅刷题模块内、且焦点不在输入框时生效）：
+    // ← 上一题，→ 下一题，F 标记本题。
+    document.addEventListener('keydown', function (e) {
+      if (!state.session || state.finished) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+      var view = $('view-practice');
+      if (!view || view.classList.contains('hidden')) return;
+      if (e.key === 'ArrowLeft' && state.index > 0) { state.index--; renderQuestion(); }
+      else if (e.key === 'ArrowRight') {
+        if (state.index < state.filtered.length - 1) { state.index++; renderQuestion(); }
+        else finishTest();
+      } else if (e.key === 'f' || e.key === 'F') {
+        var q = currentQ(); if (!q) return;
+        state.flagged[q.id] = !state.flagged[q.id];
+        renderQuestion();
+      }
+    });
     try {
       state.bankFile = await NCLEXDataLoader.loadBankFile();
       $('bankStatus').textContent = '题库已加载（加密，版本 ' + state.bankFile.version + '）。请输入你的口令。';

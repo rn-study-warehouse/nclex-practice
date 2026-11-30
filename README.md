@@ -1,8 +1,23 @@
-# NCLEX-RN 私人练习网站
+# NCLEX-RN 学习平台
 
-给护理学生和 3 位学习伙伴用的私人刷题站。题库是加密的，只有知道自己口令的人才能打开；网站是纯静态文件，可以放在 GitHub Pages 上，不用服务器、不用数据库。
+给护理学生和 3 位学习伙伴用的私人学习平台：加密题库、护理手册、知识点总结、学习资料、视频课程、错题本、收藏夹、学习记录与全站检索。网站是纯静态文件，可以放在 GitHub Pages 上，不用服务器、不用数据库。
 
 > 重要：这里的 5 道题全部是**虚构的示例题**，不是任何真实题库的题目。不要把真实题库的题目放进来。
+
+## 本站模块（登录后左侧导航）
+
+| 模块 | 说明 |
+|---|---|
+| 题库与模拟考试 | 原有刷题功能：Tutor / Timed、分类筛选、判分、成绩统计、错题列表。 |
+| 护理知识手册 | 自写基础护理文章（目前 2 篇：ABCDE 评估法、ADPIE 护理程序）。 |
+| 知识点分类与总结 | 按题库类别整理的要点；Fundamentals、Pharmacology、Medical-Surgical 已有要点，其余类别建设中。 |
+| 学习资料 | PDF / Word 资料清单（目前为示例条目，文件待上传）。 |
+| 视频与课程 | 课程视频列表，原生播放器（目前为示例条目，视频待上传）。 |
+| 错题本与收藏夹 | 错题来自做题记录；收藏只存题号。 |
+| 学习记录与进度统计 | 总览：已做题数、正确率、各分类掌握度、学习天数、连续学习、最近 7 天。 |
+| 全站检索 | 顶栏搜索框：查题目、手册、知识点、资料、视频，全部本地完成。 |
+
+电脑端优先：桌面版为左右分栏布局（左侧模块导航 + 顶部工具栏）；手机版保持可用（导航变横条），本轮未做手机端优化。
 
 ---
 
@@ -10,15 +25,31 @@
 
 | 文件 | 作用 |
 |---|---|
-| `index.html` | 练习网站的页面：登录、刷题、成绩。只引用本地文件。 |
+| `index.html` | 学习平台页面：登录 + 应用外壳（顶栏、工具栏、左侧模块导航、各模块视图）。只引用本地文件。 |
 | `owner.html` | Owner Tool（出题人工具）：在你自己的电脑上把 CSV 题目变成加密题库文件。只在本地运行，不联网。 |
-| `css/app.css` | 网站的样式：浅色 / 深色、手机排版、水印、打印隐藏。没有外部字体和图片。 |
-| `js/crypto.js` | 加密层（浏览器和 Node 都能用）：AES-256-GCM、PBKDF2、生成用户 slot、解密题库。 |
+| `css/app.css` | 刷题区样式：浅色 / 深色、手机排版、水印、打印隐藏。没有外部字体和图片。 |
+| `css/layout.css` | 平台外壳样式：顶栏、工具栏、左侧导航、内容区、模块通用件（卡片、列表、统计条）。 |
+| `js/crypto.js` | 加密层（浏览器和 Node 都能用）：AES-256-GCM、PBKDF2、生成用户 slot、解密题库。**v5 未改动。** |
 | `js/data-loader.js` | 数据加载层：先读 `bank/manifest.json`（不缓存），再读它指明的最新题库文件。以后想换后端，只改这个文件，不用重做界面。 |
-| `js/app.js` | 界面逻辑：登录、水印、计时、标记、Tutor / Timed 模式、判分、成绩统计、错题。 |
+| `js/layout.js` | 布局层：顶栏 / 工具栏 / 左侧导航 / 内容区外壳、模块注册表、视图切换、全局搜索接线。不碰加密与题库。 |
+| `js/modules/common.js` | 模块共用小工具：读本地 JSON / 文本、空状态提示。 |
+| `js/modules/handbook.js` | 护理知识手册模块：读 `content/handbook/index.json`，打开文章。 |
+| `js/modules/topics.js` | 知识点模块：读 `content/topics.json`，按分类显示要点。 |
+| `js/modules/materials.js` | 学习资料模块：读 `content/materials/index.json`，按格式 / 分类筛选。 |
+| `js/modules/videos.js` | 视频课程模块：读 `content/videos/index.json`，原生 `<video>` 播放。 |
+| `js/modules/review.js` | 错题本与收藏夹模块：读本地进度与收藏（只存题号）。 |
+| `js/modules/dashboard.js` | 学习总览模块：由本地进度算出统计数字。 |
+| `js/modules/search.js` | 全站检索模块：查静态索引 + 内存里的已解密题目（只在内存里比对）。 |
+| `js/app.js` | 刷题逻辑：登录、水印、计时、标记、收藏、Tutor / Timed 模式、判分、成绩统计、错题；另向其他模块提供只读桥 `window.NCLEXApp`（见“v5 改动说明”）。 |
 | `js/owner.js` | Owner Tool 的逻辑：解析 CSV、检查口令长度、UPDATE / REVOKE、生成加密文件和 manifest。 |
+| `content/handbook/index.json` | 手册目录（文章标题、分类、文件名、关键词）。 |
+| `content/handbook/abcde.html`、`content/handbook/adpie.html` | 手册示例文章（自写）。 |
+| `content/topics.json` | 知识点：按类别分的要点列表（自写）。 |
+| `content/materials/index.json` | 学习资料清单（标题、格式、分类、文件名；文件为空时显示“待上传”）。 |
+| `content/videos/index.json` | 视频课程清单（标题、分类、时长、文件名；文件为空时显示“待上传”）。 |
+| `content/search-index.json` | 全站检索的静态索引（手册、知识点、资料、视频的标题与关键词；**不含任何题目原文**）。 |
 | `manifest.webmanifest` | PWA 清单：应用名、独立显示、主题色、图标。只用相对路径。 |
-| `sw.js` | Service Worker：只缓存应用外壳（`index.html`、`css/`、`js/`）；题库文件（`bank/`）永远走网络、不缓存。 |
+| `sw.js` | Service Worker：只缓存应用外壳（`index.html`、`css/`、`js/`、`content/`）；题库文件（`bank/`）永远走网络、不缓存。当前 VERSION = '2'。 |
 | `icons/icon-192.png`、`icons/icon-512.png` | PWA 图标（本地生成，无外部图片）。 |
 | `bank/manifest.json` | 告诉网站“最新的题库文件是哪一个”。每次更新题库都要一起换掉它，避免浏览器用旧缓存。 |
 | `bank/bank-6a7faaeb403e.json` | 加密后的题库文件（示例）。文件名里的 `6a7faaeb403e` 是内容 hash 的前 12 位，内容一变文件名就变。 |
@@ -27,7 +58,17 @@
 | `private/users.json` | 示例用户和口令（明文，仅本地用，**不要提交**）。 |
 | `private/README.txt` | 警告：不要提交 `private/` 文件夹。 |
 
-公开仓库里只能有：代码（`index.html`、`owner.html`、`css/`、`js/`）、加密题库（`bank/`）、`.gitignore`、`README.md`。`private/` 里的东西永远不要放进仓库。
+公开仓库里只能有：代码（`index.html`、`owner.html`、`css/`、`js/`）、学习内容（`content/`）、加密题库（`bank/`）、`.gitignore`、`README.md`。`private/` 里的东西永远不要放进仓库。
+
+### v5 改动说明（2026-11-30）
+
+- 新增统一布局 `layout.js` + `layout.css` 与模块注册表；各模块独立文件，互不依赖。
+- `js/app.js` 只做三处与数据流相关的改动（其余逻辑未动）：
+  1. 新增 `window.NCLEXApp` 只读桥，供错题本、收藏夹、总览、搜索读取内存里的题目与本地进度；不经过网络，不改变存储格式。
+  2. 新增两个与进度同模式的本地 key，只存题号数组：`nclex-favorites-<显示名SHA-256>`（收藏）、`nclex-mastered-<显示名SHA-256>`（已掌握，用于从错题本隐藏）。
+  3. 防复制范围缩小到刷题区与登录页：题目与解析仍受保护；手册、知识点等自写学习内容改为允许选中与复制（便于查词、做笔记）。
+- `js/crypto.js` 一个字未改；解密流程、UPDATE / REVOKE、进度格式均未动。
+- 搜索不写任何明文题干进文件：题目搜索在内存里比对已解密的题目；`content/search-index.json` 里只有手册、知识点、资料、视频的标题与关键词。
 
 ---
 
@@ -67,8 +108,8 @@
 ### 第 3 步：上传到 GitHub Pages（只描述步骤，不会自动做）
 
 1. 在 GitHub 上新建一个**公开**仓库（Public），名字例如 `nclex-practice`。
-2. 把项目文件夹里的文件上传到这个仓库：`index.html`、`owner.html`、`css/`、`js/`、`bank/`、`.gitignore`、`README.md`。
-   - **不要上传 `private/` 文件夹**，也不要上传任何 CSV 或写有口令的文件。上传前检查一遍：仓库里应该只有代码和加密的 `bank-*.json`。
+2. 把项目文件夹里的文件上传到这个仓库：`index.html`、`owner.html`、`css/`、`js/`、`content/`、`bank/`、`.gitignore`、`README.md`。
+   - **不要上传 `private/` 文件夹**，也不要上传任何 CSV 或写有口令的文件。上传前检查一遍：仓库里应该只有代码、学习内容和加密的 `bank-*.json`。
 3. 在仓库的 Settings → Pages 里，把发布来源（Source）选为 `Deploy from a branch`，分支选 `main`，文件夹选 `/ (root)`，保存。
 4. 等一两分钟，GitHub 会给一个网址。把这个网址发给 3 位学习伙伴，他们各自用自己的口令登录。
 5. 以后每次更新题目：重复第 2 步生成新文件，上传替换 `bank/` 里的两个文件即可；大家的口令在 UPDATE 模式下不用变。
@@ -77,9 +118,20 @@
 
 - 打开网站，输入自己的口令，勾选使用须知（仅供个人学习，不复制、不转发），选 Tutor 或 Timed 模式，开始刷题。
 - Tutor 模式：每题提交后马上看到解析。Timed 模式：全部答完、交卷后才看到解析和成绩。
-- 左边是题目导航，可以跳题、标记。顶部有计时器。做完后能看到总分、每个类别的正确率和错题列表。
+- 刷题时：右侧是题目导航，可以跳题、标记；工具栏有计时器、标记、收藏、类别筛选；键盘 ← → 换题，F 标记本题。
+- 左侧导航切换模块：手册、知识点、资料、视频、错题本与收藏夹、学习总览；顶栏搜索框可全站检索。
+- 做完后能看到总分、每个类别的正确率和错题列表；学习总览页有各分类掌握度、学习天数、连续学习与最近 7 天记录。
 - 退出点右上角“退出”，页面会刷新，内存里的题目和密钥就清掉了。
 - 手机也可以用，按钮都够大；右上角可以切换浅色 / 深色。
+
+### 如何添加新内容（不用改代码，只加文件 + 改清单）
+
+- **新手册文章**：把写好的 HTML 片段放进 `content/handbook/`，再在 `content/handbook/index.json` 里加一行（id、标题、分类、文件名、关键词）。
+- **新知识点**：直接改 `content/topics.json`，在对应分类的 `points` 里加要点；新分类加一个对象即可。
+- **新学习资料**：把 PDF / Word 文件放进 `content/materials/`，在 `content/materials/index.json` 里加一行（标题、格式、分类、文件名、大小）。
+- **新视频课程**：把 mp4 文件放进 `content/videos/`，在 `content/videos/index.json` 里加一行（标题、分类、时长、文件名）。
+- **新模块**：新建 `js/modules/<名字>.js`，在文件里调 `NCLEXLayout.register({ id, title, group, icon, render })`，再在 `index.html` 里加一行 `<script src="js/modules/<名字>.js">`，并在 `index.html` 里加一个 `<section id="view-<id>" class="module-view hidden"></section>`；最后把新文件加进 `sw.js` 的 `APP_SHELL`（content/ 下的新文件不用加，Service Worker 会自动按 network-first 处理）。
+- **搜索索引**：新内容加进 `content/search-index.json`（标题 + 关键词），题目不用加——题目搜索在登录后的内存里进行。
 
 ### 添加到手机主屏幕（PWA）
 
@@ -94,7 +146,7 @@
 ## 安全说明（请认真读）
 
 - **口令就是钥匙。** 忘记口令 = 打不开题库，没有“找回口令”。请每个人把自己的口令记在安全的地方，不要发在群里。
-- **水印和防复制只是“防君子”。** 页面会显示你的名字水印、禁止选中 / 复制 / 右键 / 打印，但截图是拦不住的。请大家自觉遵守“仅供个人学习，不外传”。
+- **水印和防复制只是“防君子”。** 刷题区会显示你的名字水印、禁止选中 / 复制 / 右键 / 打印，但截图是拦不住的。请大家自觉遵守“仅供个人学习，不外传”。手册、知识点等自写学习内容可以正常选中复制（便于查词、做笔记）。
 - **不要把真实题库放进来。** 本站只适合放自己写的、或有合法来源的练习题。
 - **不要把 `private/` 和口令传到网上。** 一旦传上去，等于把钥匙公开了，要立刻用 REVOKE 模式重建题库、换掉所有口令。
 - **SATA（多选）判分规则：** 必须选对全部正确项、且不多选，才算答对，不给部分分。
@@ -114,7 +166,7 @@
 | Web Crypto only；AES-256-GCM，每次加密用新的随机 12 字节 IV，绝不重复使用 | ✅ 做到 | `js/crypto.js` 每次加密都调用 `getRandomValues(12)` 生成新 IV；测试确认三次加密的 IV 各不相同。 |
 | 一把随机数据密钥加密题库；每人一个 slot：数据密钥 + 显示名加密在 slot 里，密钥由用户口令经 PBKDF2-SHA256 派生，随机 16 字节 salt，600,000 次迭代（OWASP 建议） | ✅ 做到 | `createSlot` 用 PBKDF2-HMAC-SHA256、600,000 次、16 字节随机 salt；slot 里加密的是 `{name, dataKey}`。 |
 | 登录时对每个 slot 逐个尝试；失败只显示一条通用错误，并延迟约 800ms；不透露哪一步失败 | ✅ 做到 | `tryUnlock` 逐个试 slot，失败返回 `null`；界面在 800ms 后只显示“口令不正确，请重试。” |
-| 解密后的题目和密钥只放内存；不写 localStorage、IndexedDB、Cookie 或日志；进度只按题号 + 结果保存 | ✅ 做到 | 题目和密钥只存在 `app.js` 的 `state`（内存）里，退出时刷新页面即清除；localStorage 只存 `nclex-progress-v1`（题号 + 对错 + 日期）和主题偏好。 |
+| 解密后的题目和密钥只放内存；不写 localStorage、IndexedDB、Cookie 或日志；进度只按题号 + 结果保存 | ✅ 做到 | 题目和密钥只存在 `app.js` 的 `state`（内存）里，退出时刷新页面即清除；localStorage 只存 `nclex-progress-<hash>`（题号 + 对错 + 日期）、`nclex-favorites-<hash>` 与 `nclex-mastered-<hash>`（只存题号）和主题偏好。 |
 | Owner Tool 是独立本地页面，零网络请求 | ✅ 做到 | `owner.html` 只引用本地 `js/crypto.js`、`js/data-loader.js`、`js/owner.js` 和 `css/app.css`。 |
 | 口令少于 12 个字符要拒绝 | ✅ 做到 | `createSlot` 和 Owner Tool 的用户解析都会拒绝；Node 测试确认短口令被拒绝。 |
 | UPDATE：保留旧数据密钥和 slot，只用新 IV 重新加密题库，用户口令不变；也可以加新人 | ✅ 做到 | UPDATE 模式用一位现有用户口令解锁旧密钥，复制旧 slots，只重新加密题库；用户列表里写新人即可。已在 Node 测试：UPDATE 后 4 位旧用户都能正常登录。 |
@@ -123,8 +175,8 @@
 | CSV 结构：id,type,category,stem,options,correct,rationale | ✅ 做到 | Owner Tool 按此结构解析；示例 CSV 符合该结构。 |
 | 登录后全屏平铺半透明名字水印，不可点穿，删掉后自动恢复 | ✅ 做到 | 水印 `pointer-events: none`，名字平铺 90 次；`MutationObserver` 发现水印被删改就重建。 |
 | 登录时必须确认使用须知：仅供个人学习，不复制、不转发 | ✅ 做到 | 登录页有复选框，不勾选不能进入。 |
-| 禁止选中、复制、剪切、右键、拖拽；打印时隐藏全部内容 | ✅ 做到 | CSS `user-select: none`（输入框除外）+ JS 拦截 copy / cut / contextmenu / dragstart；打印 CSS 隐藏全部内容。已注明：这只是威慑，拦不住截图。 |
-| 顶栏（第 n / N 题、计时、标记）、左侧题号导航、中间题干选项、底部 提交 / 下一题 / 上一题 | ✅ 做到 | 均已实现；另有“交卷”按钮。 |
+| 禁止选中、复制、剪切、右键、拖拽；打印时隐藏全部内容 | ✅ 做到（v5 有调整） | 刷题区与登录页仍拦截 copy / cut / contextmenu / dragstart，打印 CSS 隐藏全部内容；手册、知识点等自写学习内容改为允许选中复制（便于查词、做笔记），这是有意为之，不是漏洞。已注明：这只是威慑，拦不住截图。 |
+| 顶栏（第 n / N 题、计时、标记）、左侧题号导航、中间题干选项、底部 提交 / 下一题 / 上一题 | ✅ 做到 | v5 改为：工具栏放第 n / N 题、计时、标记、收藏、类别筛选；题号导航移到刷题区右侧；底部仍有 提交 / 下一题 / 上一题；另有“交卷”按钮。键盘 ← → 换题，F 标记。 |
 | Tutor（每题后看解析）和 Timed Test（做完后看解析）两种模式；按类别筛选；总分、每类正确率、错题列表 | ✅ 做到 | 均已实现。 |
 | MCQ 和 SATA 判分；手机适配，点按目标 44px 以上；浅色 / 深色模式 | ✅ 做到 | 按钮最小 44px；小屏幕时导航变成横条；主题可切换并记住偏好。 |
 | 数据加载层和界面分离，以后换后端不用重做界面 | ✅ 做到 | `js/data-loader.js` 是唯一知道题库从哪来的文件；`app.js` 只调用 `loadBankFile()`。 |
@@ -155,3 +207,19 @@
 - Grep 检查：公开文件（`private/` 之外）里没有示例口令、没有明文题干、没有外部 URL。
 - `.gitignore` 已在临时 Git 仓库里验证：`private/sample-bank.csv` 和 `private/users.json` 会被忽略。
 - 本地 HTTP 加载检查：`index.html` 和 `bank/manifest.json` 均返回 200，页面只引用本地文件。
+
+## 测试结果（2026-11-30，v5 平台升级）
+
+- 全部 JS 文件 `node --check` 通过（15 个文件：`js/crypto.js`、`js/data-loader.js`、`js/layout.js`、`js/app.js`、`js/owner.js`、`js/modules/*.js` 共 8 个、`sw.js`）。
+- `js/crypto.js` MD5 与 v4 一致（`c187667ad969c753785a2740e0375adf`），一个字未改；`js/data-loader.js` MD5 也不变。
+- jsdom 端到端测试（本地 `python http.server`，注入 Node WebCrypto，示例口令登录）：**52 项检查全部通过**，包括：
+  - 登录页加载、示例口令登录成功、用户名与水印显示、8 个模块导航；
+  - 5 道示例题完整、Tutor 判分（答对/答错均显示解析）、收藏切换、标记、分类筛选（Pharmacology 2 题）、键盘 ← → 换题；
+  - 进度只存题号 + 对错 + 日期，收藏只存题号；
+  - 手册 2 篇文章可打开、知识点分类与要点、资料 2 条（文件待上传）、视频 2 条（待上传）、错题本显示错题、收藏夹显示已收藏题、“重做”可跳回题库对应题目、总览统计（已做 2 题、正确率 50%）；
+  - 搜索“ABCDE”找到手册条目，搜索“hand hygiene”找到题目 Q001，点击结果跳回题库；
+  - 防复制：刷题区拦截 copy，手册区允许 copy；深色主题切换并记住偏好；
+  - Timed 模式：提交按钮隐藏，5 题答完交卷显示成绩与错题列表；错误口令显示通用错误“口令不正确，请重试。”。
+- Grep 检查：公开文件（`private/` 之外）里没有示例口令、没有明文题干、没有任何外部 URL（含 README）。
+- `sw.js` 的 APP_SHELL 共 22 项，文件全部存在；全部 JSON（`content/*`、manifest、webmanifest）解析通过。
+- 未在真实手机浏览器里验证：手机端只保留了原有排版与 ≤720px 媒体查询，未做本轮优化；上线前仍需三位同学真机实测（见任务书）。

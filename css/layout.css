@@ -1,0 +1,197 @@
+/* NCLEX 学习平台 — 统一布局（桌面优先，Word 风格）。
+   只用 app.css 里已定义的 CSS 变量（--bg/--surface/--text/--muted/
+   --border/--primary/--nav-bg 等），不引入任何外部字体或图片。
+   手机版（<=720px）：左侧导航变成顶部横条，工具栏换行，内容区全宽，
+   刷题区沿用 app.css 原有的手机规则。 */
+:root {
+  --topbar-h: 48px;
+  --toolbar-h: 46px;
+  --sidebar-w: 240px;
+  --sidebar-collapsed-w: 58px;
+}
+
+/* ---------- 登录页（沿用 app.css 的 .card/.container，加一点平台感） ---------- */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.login-card { width: 100%; max-width: 520px; margin: 0; }
+.login-card .login-brand {
+  border-top: 4px solid var(--primary); border-radius: 12px 12px 0 0;
+  margin: -20px -20px 16px -20px; padding: 18px 20px 0 20px;
+}
+.login-card h1 { margin: 0 0 4px 0; font-size: 24px; }
+.login-card .login-sub { color: var(--muted); font-size: 15px; margin: 0 0 12px 0; }
+
+/* ---------- 应用外壳 ---------- */
+.shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.shell.hidden { display: none !important; }
+
+/* 顶栏：窄条，站名 + 搜索 + 用户 + 主题 + 退出 */
+.shell-topbar {
+  flex: 0 0 var(--topbar-h); height: var(--topbar-h);
+  display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: var(--surface); border-bottom: 1px solid var(--border); z-index: 200;
+}
+.shell-topbar .nav-toggle { min-width: 40px; min-height: 36px; padding: 4px 8px; font-size: 18px; }
+.shell-brand { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.shell-brand .brand-sub { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+.shell-search { flex: 1; display: flex; gap: 8px; max-width: 520px; margin: 0 auto; }
+.shell-search input { margin: 0; min-height: 36px; padding: 7px 12px; font-size: 15px; }
+.shell-search button { min-height: 36px; padding: 7px 16px; font-size: 15px; }
+.shell-user { font-size: 15px; white-space: nowrap; }
+.shell-user strong { font-weight: 700; }
+.shell-topbar .top-btn { min-height: 36px; min-width: 40px; padding: 6px 10px; font-size: 15px; }
+
+/* 工具栏：当前模块的操作区（Word 的 Ribbon 思路：窄条、按模块换内容） */
+.shell-toolbar {
+  flex: 0 0 auto; min-height: var(--toolbar-h);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 14px; background: var(--nav-bg); border-bottom: 1px solid var(--border);
+}
+.shell-toolbar:empty { display: none; }
+.shell-toolbar .tb-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shell-toolbar .tb-sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 4px; }
+.shell-toolbar .tb-label { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.shell-toolbar select { width: auto; min-width: 140px; margin: 0; min-height: 36px; padding: 6px 10px; font-size: 15px; }
+.shell-toolbar button { min-height: 36px; padding: 6px 12px; font-size: 15px; }
+.shell-toolbar .tb-spacer { flex: 1; }
+
+/* 主体：左导航 + 内容区 */
+.shell-body { flex: 1; display: flex; min-height: 0; }
+.shell-sidebar {
+  flex: 0 0 var(--sidebar-w); width: var(--sidebar-w);
+  background: var(--surface); border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 10px 0;
+}
+.shell-sidebar .nav-group { margin-bottom: 6px; }
+.shell-sidebar .nav-group-title {
+  padding: 10px 16px 4px 16px; font-size: 12px; letter-spacing: 1px;
+  color: var(--muted); font-weight: 700;
+}
+.shell-sidebar .nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 16px; border: none; border-left: 3px solid transparent;
+  background: none; color: var(--text); font-size: 15px; text-align: left;
+  border-radius: 0; min-height: 40px; cursor: pointer;
+}
+.shell-sidebar .nav-item:hover { background: var(--nav-bg); }
+.shell-sidebar .nav-item.active {
+  background: var(--nav-bg); border-left-color: var(--primary);
+  color: var(--primary); font-weight: 700;
+}
+.shell-sidebar .nav-item .nav-ico { width: 20px; text-align: center; flex: none; font-style: normal; }
+.shell-sidebar .nav-item .nav-badge {
+  margin-left: auto; font-size: 12px; color: var(--muted);
+  background: var(--nav-bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0 7px; line-height: 18px;
+}
+/* 收起：只留图标 */
+.shell.collapsed .shell-sidebar { flex-basis: var(--sidebar-collapsed-w); width: var(--sidebar-collapsed-w); }
+.shell.collapsed .shell-sidebar .nav-group-title,
+.shell.collapsed .shell-sidebar .nav-item .nav-text,
+.shell.collapsed .shell-sidebar .nav-item .nav-badge { display: none; }
+.shell.collapsed .shell-sidebar .nav-item { justify-content: center; padding: 9px 0; }
+
+.shell-main { flex: 1; min-width: 0; overflow-y: auto; background: var(--bg); }
+.shell-content { max-width: 1100px; margin: 0 auto; padding: 20px 24px 40px 24px; }
+.module-view.hidden { display: none !important; }
+
+/* ---------- 模块通用件 ---------- */
+.view-head { margin: 4px 0 16px 0; }
+.view-head h2 { margin: 0 0 4px 0; font-size: 22px; }
+.view-head p { margin: 0; color: var(--muted); font-size: 15px; }
+.mod-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 18px; margin: 0 0 14px 0;
+}
+.mod-card h3 { margin: 0 0 8px 0; font-size: 17px; }
+.mod-card p { margin: 6px 0; }
+.list-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: var(--nav-bg); }
+.list-row .row-main { flex: 1; min-width: 0; }
+.list-row .row-title { font-weight: 600; font-size: 16px; }
+.list-row .row-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.tag {
+  display: inline-block; font-size: 13px; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px;
+  margin-right: 6px; white-space: nowrap;
+}
+.tag.primary { color: var(--primary); border-color: var(--primary); }
+.empty-note {
+  color: var(--muted); background: var(--nav-bg); border: 1px dashed var(--border);
+  border-radius: 10px; padding: 16px; margin: 12px 0; font-size: 15px;
+}
+.back-link { background: none; border: none; color: var(--primary); font-size: 15px; padding: 6px 0; cursor: pointer; min-height: 36px; }
+.notice-box { background: var(--nav-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--muted); margin: 12px 0; }
+
+/* 文章阅读 */
+.article { font-size: 16px; line-height: 1.8; }
+.article h3 { font-size: 19px; margin: 20px 0 8px 0; }
+.article h4 { font-size: 16px; margin: 16px 0 6px 0; }
+.article p { margin: 8px 0; }
+.article ul, .article ol { margin: 8px 0; padding-left: 24px; }
+.article li { margin: 4px 0; }
+
+/* 知识点 */
+.topic-layout { display: flex; gap: 16px; align-items: flex-start; }
+.topic-list { flex: 0 0 230px; }
+.topic-list .list-row { cursor: pointer; }
+.topic-list .list-row.active { background: var(--nav-bg); }
+.topic-list .list-row.active .row-title { color: var(--primary); }
+.topic-body { flex: 1; min-width: 0; }
+
+/* 统计 */
+.stat-grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px 0; }
+.stat-box {
+  flex: 1 1 150px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+}
+.stat-box .stat-num { font-size: 26px; font-weight: 700; color: var(--primary); }
+.stat-box .stat-label { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 15px; }
+.bar-row .bar-name { flex: 0 0 160px; }
+.bar-row .bar-track { flex: 1; height: 10px; background: var(--nav-bg); border-radius: 5px; overflow: hidden; }
+.bar-row .bar-fill { height: 100%; background: var(--primary); border-radius: 5px; }
+.bar-row .bar-val { flex: 0 0 70px; text-align: right; color: var(--muted); font-size: 14px; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.data-table th, table.data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+table.data-table th { color: var(--muted); font-weight: 600; }
+
+/* 搜索结果 */
+.search-group { font-size: 14px; color: var(--muted); font-weight: 700; margin: 18px 0 4px 0; }
+
+/* 刷题区在新外壳里的位置：工具栏由 shell 提供，题号导航移到右侧 */
+#view-practice .layout { display: flex; gap: 16px; align-items: flex-start; }
+#view-practice .quiz { flex: 1; min-width: 0; }
+#view-practice .navigator {
+  flex: 0 0 180px; order: 2; position: sticky; top: 12px;
+}
+/* 非刷题模块允许选中、复制文字（手册、知识点等自写学习资料）；题目区仍受 app.js 的防复制保护 */
+.module-view:not(#view-practice) { -webkit-user-select: text; user-select: text; }
+
+/* ---------- 手机：导航变横条，工具栏换行 ---------- */
+@media (max-width: 720px) {
+  .shell-topbar { flex-wrap: wrap; height: auto; min-height: var(--topbar-h); padding: 6px 10px; }
+  .shell-brand .brand-sub { display: none; }
+  .shell-search { order: 3; flex-basis: 100%; max-width: none; }
+  .shell-body { flex-direction: column; overflow-y: auto; }
+  .shell-sidebar {
+    flex: none; width: 100%; border-right: none; border-bottom: 1px solid var(--border);
+    display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 6px;
+  }
+  .shell-sidebar .nav-group { display: flex; margin: 0; flex: none; }
+  .shell-sidebar .nav-group-title { display: none; }
+  .shell-sidebar .nav-item { flex: none; width: auto; border-left: none; border-bottom: 3px solid transparent; padding: 8px 10px; }
+  .shell-sidebar .nav-item.active { border-bottom-color: var(--primary); }
+  .shell.collapsed .shell-sidebar .nav-item .nav-text { display: inline; }
+  .shell.collapsed .shell-sidebar { flex-basis: auto; width: 100%; }
+  .shell-main { overflow-y: visible; }
+  .shell-content { padding: 14px 12px 32px 12px; }
+  .topic-layout { flex-direction: column; }
+  .topic-list { flex: none; width: 100%; }
+  #view-practice .layout { flex-direction: column; }
+  #view-practice .navigator { flex: none; width: 100%; order: 0; position: static; }
+  .bar-row .bar-name { flex-basis: 110px; }
+}
